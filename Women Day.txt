@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Chúc Mẹ 20/10 💖</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #000;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Noto Sans", sans-serif;
+    }
+    canvas {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+    }
+    .text {
+      position: absolute;
+      bottom: 50px;
+      width: 100%;
+      text-align: center;
+      color: #fff;
+      font-size: 28px;
+      text-shadow: 0 0 20px #ff77aa, 0 0 40px #ff4081;
+      animation: glow 2s ease-in-out infinite alternate;
+    }
+    @keyframes glow {
+      from {opacity: 0.7; text-shadow: 0 0 10px #ff77aa;}
+      to {opacity: 1; text-shadow: 0 0 25px #ff4081;}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="pinkboard"></canvas>
+  <div class="text">💖 Chúc mẹ 20/10 luôn vui vẻ, lạc quan, yêu đời và hạnh phúc 💖</div>
+
+  <script>
+    var settings = {
+      particles: {
+        length: 500,
+        duration: 2,
+        velocity: 120,
+        effect: -0.75,
+        size: 30,
+      },
+    };
+
+    (function(){var b=0;var c=["ms","moz","webkit","o"];
+    for(var a=0;a<c.length&&!window.requestAnimationFrame;++a){
+      window.requestAnimationFrame=window[c[a]+"RequestAnimationFrame"];
+      window.cancelAnimationFrame=window[c[a]+"CancelAnimationFrame"]||
+      window[c[a]+"CancelRequestAnimationFrame"];
+    }
+    if(!window.requestAnimationFrame){
+      window.requestAnimationFrame=function(h){
+        var d=new Date().getTime();
+        var f=Math.max(0,16-(d-b));
+        var g=window.setTimeout(function(){h(d+f)},f);
+        b=d+f;return g;
+      };
+    }
+    if(!window.cancelAnimationFrame){
+      window.cancelAnimationFrame=function(d){clearTimeout(d);};
+    }})();
+
+    var Point = function(x, y){this.x=x||0;this.y=y||0;};
+    Point.prototype.clone=function(){return new Point(this.x,this.y);};
+    Point.prototype.length=function(l){
+      if(l===undefined)return Math.sqrt(this.x*this.x+this.y*this.y);
+      this.normalize();this.x*=l;this.y*=l;return this;
+    };
+    Point.prototype.normalize=function(){
+      var len=this.length();this.x/=len;this.y/=len;return this;
+    };
+
+    var Particle=function(){
+      this.position=new Point();
+      this.velocity=new Point();
+      this.acceleration=new Point();
+      this.age=0;
+    };
+    Particle.prototype.initialize=function(x,y,dx,dy){
+      this.position.x=x;this.position.y=y;
+      this.velocity.x=dx;this.velocity.y=dy;
+      this.acceleration.x=dx*settings.particles.effect;
+      this.acceleration.y=dy*settings.particles.effect;
+      this.age=0;
+    };
+    Particle.prototype.update=function(dt){
+      this.position.x+=this.velocity.x*dt;
+      this.position.y+=this.velocity.y*dt;
+      this.velocity.x+=this.acceleration.x*dt;
+      this.velocity.y+=this.acceleration.y*dt;
+      this.age+=dt;
+    };
+    Particle.prototype.draw=function(ctx,img){
+      function ease(t){return (--t)*t*t+1;}
+      var size=img.width*ease(this.age/settings.particles.duration);
+      ctx.globalAlpha=1-this.age/settings.particles.duration;
+      ctx.drawImage(img,this.position.x-size/2,this.position.y-size/2,size,size);
+    };
+
+    var ParticlePool=function(length){
+      var particles=new Array(length);
+      for(var i=0;i<particles.length;i++)particles[i]=new Particle();
+      var firstActive=0,firstFree=0,duration=settings.particles.duration;
+      this.add=function(x,y,dx,dy){
+        particles[firstFree].initialize(x,y,dx,dy);
+        firstFree++;if(firstFree==particles.length)firstFree=0;
+        if(firstActive==firstFree)firstActive++;
+        if(firstActive==particles.length)firstActive=0;
+      };
+      this.update=function(dt){
+        var i;
+        if(firstActive<firstFree){
+          for(i=firstActive;i<firstFree;i++)particles[i].update(dt);
+        }
+        if(firstFree<firstActive){
+          for(i=firstActive;i<particles.length;i++)particles[i].update(dt);
+          for(i=0;i<firstFree;i++)particles[i].update(dt);
+        }
+        while(particles[firstActive].age>=duration&&firstActive!=firstFree){
+          firstActive++;
+          if(firstActive==particles.length)firstActive=0;
+        }
+      };
+      this.draw=function(ctx,img){
+        if(firstActive<firstFree){
+          for(i=firstActive;i<firstFree;i++)particles[i].draw(ctx,img);
+        }
+        if(firstFree<firstActive){
+          for(i=firstActive;i<particles.length;i++)particles[i].draw(ctx,img);
+          for(i=0;i<firstFree;i++)particles[i].draw(ctx,img);
+        }
+      };
+    };
+
+    (function(canvas){
+      var ctx=canvas.getContext("2d"),
+          particles=new ParticlePool(settings.particles.length),
+          particleRate=settings.particles.length/settings.particles.duration,
+          time;
+
+      function pointOnHeart(t){
+        return new Point(
+          160*Math.pow(Math.sin(t),3),
+          130*Math.cos(t)-50*Math.cos(2*t)-20*Math.cos(3*t)-10*Math.cos(4*t)+25
+        );
+      }
+
+      var image=(function(){
+        var canvas2=document.createElement("canvas"),
+            ctx2=canvas2.getContext("2d");
+        canvas2.width=settings.particles.size;
+        canvas2.height=settings.particles.size;
+
+        function to(t){
+          var p=pointOnHeart(t);
+          p.x=settings.particles.size/2+p.x*settings.particles.size/350;
+          p.y=settings.particles.size/2-p.y*settings.particles.size/350;
+          return p;
+        }
+
+        ctx2.beginPath();
+        var t=-Math.PI, p=to(t);
+        ctx2.moveTo(p.x,p.y);
+        while(t<Math.PI){
+          t+=0.01;
+          p=to(t);
+          ctx2.lineTo(p.x,p.y);
+        }
+        ctx2.closePath();
+        ctx2.fillStyle="#ff6699";
+        ctx2.fill();
+
+        var img=new Image();
+        img.src=canvas2.toDataURL();
+        return img;
+      })();
+
+      function render(){
+        requestAnimationFrame(render);
+        var newTime=new Date().getTime()/1000,
+            dt=newTime-(time||newTime);
+        time=newTime;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        var amount=particleRate*dt;
+        for(var i=0;i<amount;i++){
+          var pos=pointOnHeart(Math.PI-2*Math.PI*Math.random());
+          var dir=pos.clone().length(settings.particles.velocity);
+          particles.add(canvas.width/2+pos.x,canvas.height/2-pos.y,dir.x,-dir.y);
+        }
+        particles.update(dt);
+        particles.draw(ctx,image);
+      }
+
+      function onResize(){
+        canvas.width=canvas.clientWidth;
+        canvas.height=canvas.clientHeight;
+      }
+      window.onresize=onResize;
+      setTimeout(function(){onResize();render();},10);
+    })(document.getElementById("pinkboard"));
+  </script>
+</body>
+</html>
